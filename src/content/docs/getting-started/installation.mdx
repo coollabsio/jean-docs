@@ -21,8 +21,8 @@ You can use Claude, Codex, Cursor, OpenCode, Pi, Command Code, Grok, Kimi Code, 
 | Platform | Status |
 | --- | --- |
 | macOS | Tested |
-| Windows | Not fully tested |
-| Linux | Community tested (Arch Linux with Hyprland on Wayland) |
+| Windows | Tested |
+| Linux | Tested |
 
 The desktop app uses the system webview. Make sure your system has it:
 
@@ -97,13 +97,13 @@ The app shows projects, sessions, and the Inbox from all your machines. A phone 
 On the computer that runs Jean:
 
 1. Open **Settings › Web Access** and turn on Web Access.
-2. Find **Pair a phone**. It shows only while the Web Access server runs.
+2. Find **Pair a phone**. It shows only while the Web Access server runs. For a headless server, open its Web Access URL in a browser and go to **Settings › Web Access**.
 3. Enter the address that the phone can reach. For example, a LAN address, a Tailscale address, or a `tailscale serve` address. The address must start with `http://` or `https://`.
 4. Click **Show QR code**.
 
 On the phone, use one of these methods:
 
-- **Scan in the app.** Tap **Add a machine** (or open the Machines dialog), then tap **Scan QR code** and point the camera at the code.
+- **Scan in the app.** Tap **Add a machine** on the start page, or tap **+** at the top of the sidebar and select **Scan QR code**. Point the camera at the code.
 - **Scan with the iPhone Camera app.** The code holds a `jean://pair?...` link that opens Jean.
 - **Paste the link.** On the computer, click **Copy link**. Paste the link into the **Web Access URL** field. Jean fills in the URL, the access token, and the name.
 
