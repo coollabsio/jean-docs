@@ -6,19 +6,24 @@ icon: PlugZap
 
 Jean is not locked to a single agent backend.
 
-You can work with Claude CLI, Codex CLI, OpenCode, Cursor Agent, PI, Command Code, Grok, and Kimi Code, then choose how much of that configuration is global, project-level, or session-specific.
+You can work with Claude, Codex, Cursor, OpenCode, PI, Command Code, Grok, Kimi Code, and several beta backends. Then you choose how much of that configuration is global, project-level, or session-specific.
 
 ## Backends
 
-Jean supports eight backends:
-- **Claude CLI**
-- **Codex CLI**
+Jean supports these backends:
+- **Claude** (Claude CLI)
+- **Codex** (Codex CLI)
+- **Cursor** (Cursor Agent)
 - **OpenCode**
-- **Cursor Agent**
-- **PI** (Beta)
-- **Command Code** (Beta)
+- **PI**
+- **Command Code**
 - **Grok** (xAI headless / ACP)
-- **Kimi Code** (Beta)
+- **Kimi Code**
+- **Antigravity CLI** (Beta)
+- **Muse** (Beta)
+- **Devin** (Beta)
+- **Kiro** (Beta)
+- **Copilot** (Beta, GitHub Copilot CLI)
 
 You can set a global default backend and override it per project or per session.
 
@@ -28,6 +33,15 @@ Each backend has different capabilities:
 - Command Code runs through the `cmd` CLI with a CLI-default model option
 - Grok defaults to managed CLI install and catalog models such as `grok/grok-4.5`
 - Kimi Code uses ACP-style sessions with `kimi/*` model choices
+- Antigravity CLI runs the `agy` binary, with `antigravity/auto` as the default model choice
+- Muse runs `muse serve` for chat and `muse exec` for magic prompts, with `muse/default` as the default model choice
+- Devin, Kiro, and Copilot run through the Agent Client Protocol (ACP) mode of their CLIs
+
+### Turn off backends you do not use
+
+Each backend has an **Enable** switch in **Settings → Backends** (for example, **Enable Codex**). When you turn a backend off, Jean hides it from the model pickers and does not run it. The tab shows **Off**. Jean stores this list in the `disabled_backends` setting.
+
+To remove a Jean-managed CLI, uninstall it in the backend tab first, then turn the backend off.
 
 ## Models and reasoning
 
@@ -75,14 +89,17 @@ Plan mode often benefits from heavier thinking. Build and Yolo can run with ligh
 
 ## Providers
 
-Jean supports custom Claude CLI provider profiles.
+Jean supports custom providers for Claude, Codex, and PI. You set them in the **Providers** section of each backend tab in **Settings → Backends**:
+- **Claude** - settings profiles for Anthropic-compatible endpoints
+- **Codex** - custom model providers (for example, OpenRouter), added per session. Jean does not change your `~/.codex/config.toml`.
+- **PI** - custom providers that Jean merges into `~/.pi/agent/models.json`. Their models show in the PI picker as `provider/model`.
 
-This is useful when you want Claude CLI to use a different endpoint or routing setup while keeping the rest of the Jean workflow unchanged.
+Use a provider when you want a backend to use a different endpoint or routing setup, and keep the rest of the Jean workflow unchanged.
 
 The important distinction:
 - **backend** chooses the tool family
 - **model** chooses the model within that backend
-- **provider** changes how Claude CLI is routed
+- **provider** changes how the backend is routed
 
 ## MCP servers
 
@@ -127,4 +144,4 @@ For most teams, a good starting setup is:
 - [Project linking](/core-concepts/project-linking)
 - [Magic commands](/workflows/magic-commands)
 - [Magic prompts](/manage/magic-prompts)
-- [Preferences and customization](/manage/preferences-and-customization)
+- [Settings and customization](/manage/preferences-and-customization)

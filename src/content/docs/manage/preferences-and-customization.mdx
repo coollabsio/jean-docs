@@ -1,12 +1,12 @@
 ---
 title: Settings and Customization
-description: Tune Jean's defaults for backends, prompts, appearance, keybindings, integrations, and experimental features.
+description: Tune Jean's defaults for backends, prompts, appearance, keybindings, themes, and integrations.
 icon: Cog
 ---
 
 Jean ships with strong defaults, but it is meant to be shaped around how you work.
 
-The Preferences dialog is where that happens.
+The Settings dialog is where that happens.
 
 ## General
 
@@ -40,11 +40,21 @@ The Appearance pane covers:
 
 Keybindings are user-configurable, so the defaults are only a starting point.
 
+### Custom colour themes
+
+The **Custom theme** setting applies a preset theme or your own colours. You can import Jean theme files, VS Code colour themes, and T3 Code skins.
+
+See [Custom themes](/manage/custom-themes) for the format and the import options.
+
+## Backends
+
+The Backends pane has one tab for each AI backend, plus tabs for the Git provider and the CodeRabbit CLI. Each backend tab has an **Enable** switch. Turn off a backend that you do not use: Jean hides it from the model pickers and does not run it.
+
 ## Providers
 
-The Providers pane manages custom Claude CLI profiles.
+The Claude, Codex, and PI tabs in the Backends pane each have a **Providers** section.
 
-Use this when you need Claude CLI to route through another endpoint or environment while keeping Jean's session workflow unchanged.
+Use this when you need a backend to route through another endpoint or environment while keeping Jean's session workflow unchanged.
 
 ## Usage
 
@@ -74,15 +84,13 @@ Two other panes matter a lot for power users:
 
 These decide how much extra context and tooling a session can see.
 
-## Experimental features
+## Advanced
 
-Jean keeps some features behind an Experimental pane, including:
-- parallel execution prompting
-- automatic session recap
-- session recap model selection
-- debug mode
-
-These are useful, but they are intentionally labeled as less stable than the core workflow.
+The Advanced section of the General pane has:
+- keep AI servers warm
+- plan approval defaults
+- auto-update for AI backends
+- debug mode and application logs
 
 ## Opinionated plugins
 
@@ -95,5 +103,6 @@ See [Opinionated plugins](/manage/opinionated-plugins) for what is included and 
 - [Backends, models, and MCP](/core-concepts/backends-models-and-mcp)
 - [Magic commands](/workflows/magic-commands)
 - [Magic prompts](/manage/magic-prompts)
+- [Custom themes](/manage/custom-themes)
 - [Opinionated plugins](/manage/opinionated-plugins)
 - [Web access and headless](/manage/web-access-and-headless)

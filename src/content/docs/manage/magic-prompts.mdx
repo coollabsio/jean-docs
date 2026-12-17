@@ -19,6 +19,23 @@ Each built-in workflow exposes:
 
 That means you can keep the UI and command flow identical while changing the engine behind any single workflow.
 
+## Where settings come from
+
+Jean reads magic prompt settings from three layers. A value in a higher layer wins. If a layer does not set a value, Jean uses the next layer.
+
+1. **Project settings** (Project Settings → Magic Prompts). Jean saves these on this machine only.
+2. **`jean.json`** in the repository. Everyone who uses the repository shares these.
+3. **Global settings** (Settings → Magic Prompts), then the built-in defaults.
+
+| Setting | Project settings | `jean.json` | Global |
+| --- | --- | --- | --- |
+| Prompt text (all built-in prompts) | Yes | Yes | Yes |
+| Backend, model, provider, effort, mode | Yes | No | Yes |
+| Code review runners | Yes | No | Yes |
+| Custom commands | Yes | Yes (text only) | Yes |
+
+`jean.json` comes from the repository, so Jean does not let it choose a backend, a model, or an execution mode.
+
 ## Prompts you can edit
 
 The pane covers the full set of built-in workflows:
@@ -30,6 +47,7 @@ The pane covers the full set of built-in workflows:
 - Investigate Security Alert
 - Investigate Advisory
 - Investigate Linear Issue
+- Investigate Sentry Issue
 - Handle Review Comments
 
 **Git and PR work**
@@ -88,6 +106,54 @@ The Generate Release Notes prompt can use:
 - `{related_pull_requests}` for exact PR/issue reference formats discovered from GitHub closing keywords
 
 Jean inspects PR titles, PR bodies, and PR commit messages for GitHub closing keywords such as `fixes #123`, then normalizes output references like `(#456, fixes #123)`.
+
+## Custom commands
+
+A custom command is your own prompt that you start from the **Custom** section of the Magic menu. You add custom commands in the **Custom Commands** section of the Magic Prompts pane.
+
+Each command has:
+- **Name** - the label in the Magic menu.
+- **Prompt** - the text that Jean sends. Jean replaces these variables. Jean keeps unknown variables as written.
+  - `{branch}` - the worktree branch
+  - `{base_branch}` - the base branch (for example, `origin/main`)
+  - `{project}` - the project name
+  - `{worktree_path}` - the worktree path on disk
+  - `{pr_number}` and `{pr_url}` - the open PR (empty if there is no PR)
+- **Runs in** - a new session or the current session. If no session is open for the worktree, Jean starts a new session.
+- **Mode** - plan, build, or yolo (full access). The default is plan.
+- **Backend, model, effort** - optional. If you do not set them, Jean uses the project or global default.
+
+If two layers have a command with the same `id`, Jean uses the command from the higher layer.
+
+Commands from `jean.json` always run in plan mode with your default backend and model. To change this for one project, open the command in Project Settings → Magic Prompts and click **Customize locally**. Jean copies the command to the project settings on this machine, where you can set the mode, backend, and model.
+
+## Share prompts in `jean.json`
+
+Put shared prompt text and custom commands in the `magic` key of `jean.json`:
+
+```json
+{
+  "scripts": { "setup": "bun install", "teardown": null, "run": "bun run dev" },
+  "magic": {
+    "prompts": {
+      "pr_content": "Write the PR description with the sections Summary, Rollout, and Testing.",
+      "code_review": "Review the changes against {base_branch}. Focus on migration risk and security."
+    },
+    "commands": [
+      {
+        "id": "changelog",
+        "name": "Update changelog",
+        "prompt": "Add an entry for the changes on {branch} to CHANGELOG.md.",
+        "target": "new_session"
+      }
+    ]
+  }
+}
+```
+
+The keys in `magic.prompts` are the same keys as the global `magic_prompts` setting. Examples are `pr_content`, `commit_message`, `code_review`, `review_comments`, `release_notes`, `investigate_issue`, `session_naming`, and `global_system_prompt`. Jean ignores unknown keys and empty values.
+
+A command's `target` is `new_session` or `current_session`.
 
 ## Reverting
 

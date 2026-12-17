@@ -1,0 +1,184 @@
+---
+title: Troubleshooting
+description: Fix display problems in the desktop app on Windows, Linux, and macOS, and report issues that this page does not cover.
+icon: LifeBuoy
+---
+
+This page lists known display problems in the desktop app and how to fix them.
+
+## Windows: the window goes invisible
+
+**Symptoms:**
+- The window frame stays, but the content shows the desktop wallpaper or is blank.
+- Task Manager shows the Jean process, but no WebView2 child processes.
+- It can happen after you open a menu or dialog and then switch windows with Alt+Tab.
+
+**Cause:** The WebView2 process stopped. Current releases recover by themselves. Jean reloads the page, or it restarts when the WebView2 browser process exits.
+
+**What to do:**
+1. Update Jean to the latest release.
+2. If the window stays blank, restart Jean.
+3. Update the WebView2 Runtime through Windows Update or the [Evergreen installer](https://developer.microsoft.com/microsoft-edge/webview2/).
+4. If the problem occurs after sleep, wake, or a change of monitors, update your GPU driver.
+
+## Linux: blank window or graphics errors
+
+The desktop app uses WebKitGTK. Some GPU drivers and compositors do not work well with it.
+
+### Install GStreamer plugins
+
+WebKitGTK needs GStreamer plugins at run time. Without them, the window can be blank or gray.
+
+<Tabs items={["Debian/Ubuntu", "Arch", "Fedora"]}>
+  <Tab value="Debian/Ubuntu">
+
+```bash
+sudo apt install gstreamer1.0-plugins-good
+```
+
+  </Tab>
+  <Tab value="Arch">
+
+```bash
+sudo pacman -S gst-plugins-good
+```
+
+  </Tab>
+  <Tab value="Fedora">
+
+```bash
+sudo dnf install gstreamer1-plugins-good
+```
+
+  </Tab>
+</Tabs>
+
+Signs that plugins are missing:
+- a blank or gray window with no content
+- `GStreamer element autoaudiosink not found` in the terminal output
+- `GLib-GObject-CRITICAL: invalid (NULL) pointer instance` errors
+
+### GBM buffer errors
+
+You can see this error in the terminal output:
+
+```
+Failed to create GBM buffer of size NxN: Invalid argument
+```
+
+It occurs most often with NVIDIA GPUs. The cause is the WebKitGTK GPU renderer (DMA-BUF) or GPU compositing.
+
+**What Jean does by default:** Jean turns off the DMA-BUF renderer (`WEBKIT_DISABLE_DMABUF_RENDERER`). GPU compositing stays on, because software compositing is slow. Jean never changes a variable that you set yourself.
+
+### Environment variables
+
+Set these variables before you start Jean. For example, start Jean from a terminal:
+
+```bash
+JEAN_SAFE_GRAPHICS=1 jean
+```
+
+| Variable | Effect |
+| --- | --- |
+| `JEAN_SAFE_GRAPHICS=1` | Turns on software compositing (sets `WEBKIT_DISABLE_COMPOSITING_MODE=1`). More stable, but slower. Also accepts `true` or `yes`. |
+| `WEBKIT_DISABLE_COMPOSITING_MODE=1` | The same as `JEAN_SAFE_GRAPHICS=1`. |
+| `JEAN_FORCE_X11=1` | Uses X11 instead of Wayland (sets `GDK_BACKEND=x11`). The AppImage ignores this variable. |
+| `WEBKIT_DISABLE_DMABUF_RENDERER=0` | Turns the DMA-BUF renderer back on. Faster where it works, but it can cause GBM errors. |
+
+<Callout title="Software compositing is slow">
+`JEAN_SAFE_GRAPHICS=1` fixes many driver problems, but it uses much more CPU. On low-power CPUs (for example Intel N-series), chat streaming can become slow. Use it only when you need it.
+</Callout>
+
+### NVIDIA GPUs
+
+NVIDIA GPUs have the most GBM errors. Try these steps in this order:
+
+1. Use software compositing:
+
+   ```bash
+   export JEAN_SAFE_GRAPHICS=1
+   ```
+
+2. Turn off explicit sync in the NVIDIA driver:
+
+   ```bash
+   export __NV_DISABLE_EXPLICIT_SYNC=1
+   ```
+
+3. Use X11 instead of Wayland (`JEAN_FORCE_X11=1`), or try an older NVIDIA driver.
+
+### Software rendering (last resort)
+
+If nothing else works, use software rendering for all graphics:
+
+```bash
+export LIBGL_ALWAYS_SOFTWARE=1
+export GALLIUM_DRIVER=softpipe
+```
+
+This is very slow.
+
+### Desktop environments
+
+- **GNOME and KDE Plasma on Wayland:** Wayland usually works. Use `JEAN_FORCE_X11=1` only if compositing fails.
+- **X11 (GNOME, MATE, XFCE):** You need a compositing manager, such as Picom. Install one if your desktop does not include it.
+
+### Check your setup
+
+To start from a clean state, remove your overrides and start Jean from a terminal:
+
+```bash
+unset WEBKIT_DISABLE_COMPOSITING_MODE WEBKIT_DISABLE_DMABUF_RENDERER JEAN_SAFE_GRAPHICS JEAN_FORCE_X11 GDK_BACKEND
+jean 2>&1 | grep -i "gbm\|webview\|buffer"
+```
+
+If you see errors, try the variables above one at a time.
+
+## macOS: blurry text on an external monitor
+
+**Symptoms:**
+- Text looks soft on an external display, but sharp on the built-in Retina display.
+- Text becomes more blurry after you move Jean between displays.
+
+**What to do in Jean (quickest first):**
+
+1. Open **Settings › Appearance** and set **Desktop zoom level** to 100% (or press `Cmd+0`). To make text larger, change the UI or chat font size instead of the zoom. On some displays, Jean shows a tip with a **Use 100%** button.
+2. In the same pane, turn off **Window transparency** if it is on.
+3. Move Jean fully onto the external display. Then change the zoom to 90% and back to 100% once.
+
+**macOS system checks:**
+
+1. In **System Settings › Displays**, use the native resolution or a **HiDPI** option for the external monitor. Avoid scaled "Looks like" sizes if you can.
+2. Make sure that your cable or adapter drives the full resolution. Some hubs use a lower mode.
+3. Optional: change font smoothing for all apps. You must log out for this to take effect.
+
+   ```bash
+   # Try values 1-3. 0 turns smoothing off.
+   defaults -currentHost write -g AppleFontSmoothing -int 2
+   ```
+
+## Report an issue
+
+If your problem is not on this page:
+
+1. Search the [Jean issues](https://github.com/coollabsio/jean/issues) for similar reports.
+2. If you find no match, open a new issue. Include:
+   - your operating system and version
+   - your desktop environment and display server (for example GNOME on Wayland)
+   - your GPU make and model
+   - your Jean version
+   - the exact error message
+   - the environment variables that you tried, and if they helped
+3. Attach the logs. Jean writes its logs to the terminal. Start Jean from a terminal and save the output:
+
+   ```bash
+   jean 2>&1 | tee jean.log
+   ```
+
+   Helper processes write their own logs to the Jean data directory (for example `opencode-server.log` and `codex-app-server.log`). See [Reset settings](/manage/reset-settings) for the location of this directory.
+
+## Related reads
+
+- [Install and setup](/getting-started/installation)
+- [Reset settings](/manage/reset-settings)
+- [WebKitGTK environment variables](https://webkitgtk.org/reference/webkitgtk/unstable/environment-variables.html)

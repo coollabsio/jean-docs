@@ -10,8 +10,8 @@ That applies to both:
 
 | Mode | How you get Web Access |
 | --- | --- |
-| **Native desktop** (macOS / Windows / Linux) | Preferences → **Web Access** - enable the HTTP server, set port/bind address, copy the token URL |
-| **Headless server** (`jean-server`) | Always on - the process *is* the Web Access endpoint |
+| **Native desktop** (macOS / Windows / Linux) | Settings → **Web Access** - enable the HTTP server, set port/bind address, copy the token URL |
+| **Headless server** (`jean-server` or `jean --headless`) | Always on - the process *is* the Web Access endpoint |
 
 Use it to open Jean from another machine on your LAN, a phone or tablet browser, or a remote host. Token authentication is on by default; keep it enabled for any non-localhost bind.
 
@@ -23,12 +23,14 @@ In practice, that means you can:
 - open Jean in a browser on the same machine or across the network
 - keep using the same projects, worktrees, and sessions as the host instance
 - copy a tokenized URL for quick access
-- connect the **native desktop app** to a remote Jean instance (see [Connect from the native app](#connect-from-the-native-app))
+- connect the **native desktop app** to one or more remote Jean servers (see [Connect from the native app](#connect-from-the-native-app))
+
+The iOS app (TestFlight beta) also connects to these servers. See [Installation](/getting-started/installation#ios-app).
 
 ## Desktop app (native)
 
-1. Open **Preferences → Web Access**
-2. Enable **HTTP server** (optionally turn on **Auto-start**)
+1. Open **Settings → Web Access**
+2. Enable **Enable HTTP server** (optionally turn on **Auto-start**)
 3. Set **Port** (default `3456`) and **Bind address**
 4. Open the shown URL (includes `?token=...`) in a browser, or share it with devices that can reach that host
 
@@ -36,7 +38,7 @@ Jean can list likely bind host options for the machine so you do not have to gue
 
 ### What you can configure
 
-From Preferences → Web Access:
+From Settings → Web Access:
 - whether the server is running
 - port
 - bind host
@@ -57,14 +59,22 @@ That is the right place to start unless you have a clear reason to expose Jean m
 
 Web Access binds a normal TCP port (default **3456**). For access beyond the local machine, prefer a private mesh VPN rather than exposing the port to the public internet:
 
-- **[Tailscale](https://tailscale.com/)** (recommended) - bind Jean to the Tailscale IP (or use the installer's `--host tailscale` preset) and open the URL from any device on your tailnet
+- **[Tailscale](https://tailscale.com/)** (recommended) - bind Jean to `127.0.0.1` and put `tailscale serve` in front of it. The browser gets real HTTPS. See [Tailscale](#tailscale).
 - Other options: WireGuard, ZeroTier, SSH tunnel, or a reverse proxy with TLS in front of `127.0.0.1`
 
 Keep token auth enabled, use a long random token (`openssl rand -base64 32`), and avoid binding `0.0.0.0` on untrusted networks unless you also terminate TLS and restrict who can reach the port.
 
 ## Headless server (`jean-server`)
 
-`jean-server` is a standalone Linux binary: Tokio/Axum only - **no Tauri, WebView, GTK, or display server**. Linux **amd64** and **arm64** (glibc + OpenSSL 3; Ubuntu 22.04+ / Debian 12+ recommended).
+`jean-server` is a standalone Go binary. It needs **no WebView, GTK, or display server**. Release builds are static binaries (no glibc or OpenSSL dependency) with the browser UI embedded, so the binary needs no files next to it. The installer and the Docker image support Linux **amd64** and **arm64**.
+
+To install it, paste this one line on the server. It asks for the bind address and port, installs a systemd service, and prints the access token:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/coollabsio/jean/main/scripts/install-jean-server.sh | sudo bash
+```
+
+`jean --headless` runs the same server from the desktop binary. To run the binary by hand:
 
 ```bash
 jean-server --host 127.0.0.1 --port 3456
@@ -78,14 +88,35 @@ When it starts, Jean prints the browser URL. If token auth is enabled, the URL i
 
 | CLI option | Environment variable | Default |
 | --- | --- | --- |
-| `--host <addr>` | `JEAN_HOST` | `127.0.0.1` (or installer choice) |
+| `--headless` (desktop binary only) | `JEAN_HEADLESS=1` | off |
+| `--host <addr>` | `JEAN_HOST` | saved preference, normally `127.0.0.1` |
 | `--port <port>` | `JEAN_PORT` | `3456` |
 | `--token <token>` | `JEAN_TOKEN` | saved or generated token |
 | `--no-token` | `JEAN_NO_TOKEN=1` | off |
 | `--allow-unsafe-no-token` | `JEAN_ALLOW_UNSAFE_NO_TOKEN=1` | off |
+| `--allow-native-open` | `JEAN_ALLOW_NATIVE_OPEN=1` | off (on under WSL) |
+| n/a | `JEAN_SERVER_NAME` | host name |
 | n/a | `JEAN_ALLOWED_ORIGINS` | same-origin + native Jean clients |
+| n/a | `JEAN_DATA_DIR` | `<user data dir>/com.jean.desktop` |
 
-`--host` accepts a concrete address or presets such as `localhost`, `all` / `0.0.0.0`, `lan`, and `tailscale` (auto-detect Tailscale IPv4). Jean refuses `--no-token` with a public bind unless you also pass `--allow-unsafe-no-token`. Prefer leaving token auth on.
+`--host` accepts a concrete address or presets such as `localhost`, `all` / `0.0.0.0`, `lan`, and `tailscale` (auto-detect Tailscale IPv4). `--token` and `--no-token` cannot be used together. Jean refuses `--no-token` with `0.0.0.0` or `::` unless you also pass `--allow-unsafe-no-token`. Prefer leaving token auth on.
+
+`--allow-native-open` lets browser clients use **Open in editor**, **Open worktrees folder**, and similar actions on the server host. Keep it off on a remote server, so a browser cannot start GUI tools there.
+
+The server writes logs to stderr. Under systemd, use `journalctl -u jean-server` (or `journalctl --user -u jean-server` for a user install). Under Docker, use `docker logs`.
+
+### Host prerequisites
+
+- **Git** is required for project and worktree operations.
+- **Node.js and npm** are required for Jean-managed npm tools, such as PI, Command Code, and agent-browser. Install a current LTS from [nodejs.org](https://nodejs.org/en/download). Debian/Ubuntu's `nodejs` package can be too old.
+
+On a new server, Jean shows a setup prompt. It can install missing prerequisites after you confirm, or link to manual instructions.
+
+### Agent browser
+
+`jean-server` has no embedded WebView. For an AI-controlled browser, Jean uses [agent-browser](https://github.com/vercel-labs/agent-browser), with one isolated browser per session. You log in manually once, and agents reuse the cookies.
+
+To install it, open **Settings → MCP Servers → Agent Browser** and click **Install agent-browser**. This needs `npm` on PATH.
 
 ### Install (release binary + systemd)
 
@@ -111,8 +142,8 @@ sudo ./scripts/install-jean-server.sh \
   --token "$(openssl rand -base64 32)" \
   -y
 
-# Tailscale-only bind (auto-detect Tailscale IPv4) - recommended for remote use
-sudo ./scripts/install-jean-server.sh --host tailscale -y
+# Localhost bind - put tailscale serve or a reverse proxy in front
+sudo ./scripts/install-jean-server.sh --host 127.0.0.1 -y
 
 # Current user only (user systemd unit)
 ./scripts/install-jean-server.sh --user-install --host 127.0.0.1 -y
@@ -128,7 +159,7 @@ Jean publishes a server image:
 ghcr.io/coollabsio/jean-server:<tag>
 ```
 
-Bind to `0.0.0.0` inside the container, keep token auth enabled, and mount Jean's app-data directory so projects, preferences, and sessions persist.
+The image is published for Linux amd64 and arm64. It includes `git`, `openssh-client`, `curl`, and the GitHub CLI (`gh`). Bind to `0.0.0.0` inside the container and keep token auth enabled. Mount `/home/jean` as one volume. It keeps app data, repositories, worktrees, Git and SSH configuration, and CLI authentication.
 
 ```bash
 docker run --rm \
@@ -136,11 +167,13 @@ docker run --rm \
   -e JEAN_PORT=3456 \
   -e JEAN_TOKEN=change-me-long-random-token \
   -p 127.0.0.1:3456:3456 \
-  -v jean-data:/home/jean/.local/share/com.jean.desktop \
+  -v jean-home:/home/jean \
   ghcr.io/coollabsio/jean-server:latest
 ```
 
 Keep the host-side port bind on `127.0.0.1` when you are putting Caddy, Nginx, Tailscale, or an SSH tunnel in front of Jean.
+
+Older examples mounted a `jean-data` volume at `/home/jean/.local/share/com.jean.desktop`. Do not mount that volume at `/home/jean`. Copy its contents into `.local/share/com.jean.desktop` in a new home volume first. The steps are in the [headless server guide](https://github.com/coollabsio/jean/blob/main/docs/headless-server.md#migrate-an-existing-docker-volume).
 
 ## Health checks
 
@@ -169,21 +202,53 @@ jean.example.com {
 }
 ```
 
-For Tailscale-only access, bind directly to your Tailscale IP and keep token auth enabled:
+### Tailscale
+
+The recommended setup binds Jean to localhost and lets `tailscale serve` add HTTPS:
 
 ```bash
-jean-server --host 100.x.y.z --port 3456 --token "$JEAN_TOKEN"
-# or:
-sudo ./scripts/install-jean-server.sh --host tailscale -y
+jean-server --host 127.0.0.1 --port 3456
+tailscale serve --bg 3456
 ```
+
+Open the `https://` address that `tailscale serve` prints, from any device on your tailnet. Keep token auth enabled.
+
+You can also bind directly to the Tailscale IP (`--host tailscale` or `--host 100.x.y.z`). This gives **HTTP only**. Browsers treat it as an insecure origin, so the clipboard and other secure-context features do not work.
 
 ## Connect from the native app
 
-In the desktop app, click the server icon in the title bar, choose **Add remote**, and enter either the full Web Access URL (including `?token=...`) or the server URL and token separately.
+The desktop app can work with any number of Jean servers at the same time.
 
-Selecting the remote switches the entire Jean backend while keeping the desktop app's shell (menus, native controls). Commands and events for the selected instance travel over HTTP/WebSocket. Select **Local** from the same dialog (or the command palette) to return to the desktop app's local backend.
+1. Open the server menu at the top of the project sidebar → **Connections**. Onboarding also offers this step.
+2. Click **Add remote** and choose one option:
+   - **Install via SSH** - enter the SSH user and host/IP. You can also set a name, the SSH port, the Jean port, and an identity file. Jean shows the host key for you to trust, installs `jean-server` on that machine bound to `127.0.0.1`, and opens an SSH tunnel to it.
+   - **SSH tunnel** - use this for a `jean-server` that already listens on the remote loopback. Paste the access token once.
+   - **Existing URL** - paste the full Web Access URL (with `?token=...`), or enter the server URL and token separately.
+3. Projects from Local and every enabled remote appear together in one sidebar, grouped by server. Use the **All servers** filter to focus on one host.
 
-Native Jean client origins are allowed automatically. HTTP and HTTPS server URLs are both supported; keep token authentication enabled on remote servers.
+There is no switching. Sessions, terminals, file previews, and git actions run on the server that owns the project. Clear **Show in dashboard** for a connection to hide that server without removing it.
+
+For the SSH options, Jean keeps the access token in the OS credential store. The tunnel reconnects automatically and comes back on the next launch. It stops on a host-key or authentication failure until you review it.
+
+**Install via SSH requirements:**
+
+- OpenSSH client (`ssh` and `ssh-keyscan`) on the computer that runs the desktop app
+- Key or agent auth to `user@host` (password auth is not supported)
+- Linux remote host (amd64 or arm64) with `curl` and `tar`
+- SSH port reachable from your computer. The Jean port does not need to be reachable, because the server binds `127.0.0.1`.
+- Passwordless sudo for a system install, or a working user systemd session for a user install
+
+### Run a worktree on another server
+
+To start a new worktree on another machine, use **Run on** in the **New session** dialog. Copies of one repository on several servers match by their git origin.
+
+If a server does not have the repository yet, **Clone to** *server name* clones it there. You can also copy the project's `.env` files to the new clone. This step is off by default, and Jean never replaces env files that exist on the target.
+
+Web Access stays on its own server and does not show **Run on**. Web Access and the mobile apps use direct URLs only; they do not open SSH tunnels.
+
+Native Jean client origins are allowed automatically. HTTP and HTTPS server URLs are both supported. Keep token authentication enabled on remote servers.
+
+The connection list shows each server's version. When it differs from your desktop app, Jean shows a warning but still connects. Prefer matching versions.
 
 ## Server updates (bare-metal Linux)
 
@@ -199,7 +264,7 @@ Native Jean client origins are allowed automatically. HTTP and HTTPS server URLs
 
 ## Security recommendations
 
-- Prefer `127.0.0.1` behind Caddy/Nginx, SSH tunnel, or **Tailscale**
+- Prefer `127.0.0.1` behind **Tailscale serve**, Caddy/Nginx, or an SSH tunnel
 - Keep token auth enabled for every non-localhost bind
 - Use a long random token, for example `openssl rand -base64 32`
 - Set `JEAN_ALLOWED_ORIGINS=https://jean.example.com` only when you need additional cross-origin browser access; native Jean client origins are allowed by default

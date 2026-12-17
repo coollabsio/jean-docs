@@ -6,19 +6,37 @@ icon: Download
 
 Jean runs as a native desktop app and works with the CLI tools you already use.
 
-You can use Claude CLI, Codex CLI, OpenCode, Cursor Agent, PI, Command Code, Grok, Kimi Code, or a mix of them. Git is required. GitHub CLI and a Linear API key are optional, but they unlock more of the workflow.
+You can use Claude, Codex, Cursor, OpenCode, Pi, Command Code, Grok, Kimi Code, or a mix of them. Antigravity CLI, Muse, Devin, Kiro, and Copilot are available in beta. Git is required. GitHub CLI and a Linear API key are optional, but they unlock more of the workflow.
 
 ## What you need
 
 - Git
-- At least one backend: Claude CLI, Codex CLI, OpenCode, Cursor Agent, PI, Command Code, Grok, or Kimi Code
+- At least one backend: Claude, Codex, Cursor, OpenCode, Pi, Command Code, Grok, Kimi Code, Antigravity CLI (beta), Muse (beta), Devin (beta), Kiro (beta), or Copilot (beta)
 - A Jean install from Homebrew or the [coollabsio/jean releases](https://github.com/coollabsio/jean/releases)
 - Optional: GitHub CLI for issues, PRs, workflows, and security context
 - Optional: Linear personal API key for Linear issue flows
 
+## Platform support
+
+| Platform | Status |
+| --- | --- |
+| macOS | Tested |
+| Windows | Not fully tested |
+| Linux | Community tested (Arch Linux with Hyprland on Wayland) |
+
+The desktop app uses the system webview. Make sure your system has it:
+
+- **macOS** needs nothing more.
+- **Linux** needs GTK 3 and WebKitGTK 4.1.
+  - Debian and Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`
+  - Arch Linux: `sudo pacman -S webkit2gtk-4.1`
+- **Windows 10** needs the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 includes it.
+
+The headless server (`jean-server` or `jean --headless`) does not need a webview.
+
 ## Install Jean
 
-<Tabs items={["Homebrew", "Download"]}>
+<Tabs items={["Homebrew", "Download", "Server (Linux)"]}>
   <Tab value="Homebrew">
 
 ```bash
@@ -30,6 +48,15 @@ brew install --cask jean
   <Tab value="Download">
     Download the latest desktop build from [coollabsio/jean/releases](https://github.com/coollabsio/jean/releases), then move it into your normal app flow for macOS, Windows, or Linux.
   </Tab>
+  <Tab value="Server (Linux)">
+    Paste this on a Linux server (amd64 or arm64). The installer asks for the bind address and port, installs `jean-server` as a systemd service, and prints the access token.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/coollabsio/jean/main/scripts/install-jean-server.sh | sudo bash
+```
+
+    For options, Docker, and Tailscale, see [Web access and headless](/manage/web-access-and-headless#install-release-binary--systemd).
+  </Tab>
 </Tabs>
 
 ## Complete setup
@@ -40,7 +67,7 @@ If none are available, the welcome screen guides you through setup before you ca
 
 In the setup flow you can:
 - verify CLI installation status
-- authenticate Claude CLI, Codex CLI, GitHub CLI, OpenCode, Cursor Agent, PI, Command Code, Grok, and Kimi Code
+- authenticate GitHub CLI and each backend CLI that you use
 - choose where each CLI comes from when path-based or Jean-managed installs are available
 - set your default backend, model, and other defaults
 - decide whether you want Jean to open terminals and editors with your preferred apps
@@ -56,8 +83,54 @@ If you are new to Jean, start with one backend you already trust and add the oth
 - **Custom Claude CLI provider profiles** let you route Claude CLI through alternate endpoints while keeping Jean's workflow intact.
 
 <Callout title="Web access comes later">
-Every Jean instance can expose Web Access (desktop Preferences or the `jean-server` binary). That is a runtime choice, not an install step. See the web access guide once setup is done - Tailscale or a similar private network is recommended for remote use.
+Every Jean instance can expose Web Access (desktop **Settings › Web Access** or the `jean-server` binary). That is a runtime choice, not an install step. See the web access guide once setup is done - Tailscale or a similar private network is recommended for remote use.
 </Callout>
+
+## iOS app
+
+Jean for iPhone and iPad is in beta on [TestFlight](https://testflight.apple.com/join/7jj7Jh9r).
+
+The app shows projects, sessions, and the Inbox from all your machines. A phone cannot run git or agent CLIs, so the app has no local machine. Every machine is a remote Jean server (`jean-server` or `jean --headless`). To set up a server, see [Web access and headless](/manage/web-access-and-headless).
+
+### Add a machine
+
+On the computer that runs Jean:
+
+1. Open **Settings › Web Access** and turn on Web Access.
+2. Find **Pair a phone**. It shows only while the Web Access server runs.
+3. Enter the address that the phone can reach. For example, a LAN address, a Tailscale address, or a `tailscale serve` address. The address must start with `http://` or `https://`.
+4. Click **Show QR code**.
+
+On the phone, use one of these methods:
+
+- **Scan in the app.** Tap **Add a machine** (or open the Machines dialog), then tap **Scan QR code** and point the camera at the code.
+- **Scan with the iPhone Camera app.** The code holds a `jean://pair?...` link that opens Jean.
+- **Paste the link.** On the computer, click **Copy link**. Paste the link into the **Web Access URL** field. Jean fills in the URL, the access token, and the name.
+
+You can also type the **Web Access URL** and the **Access token** by hand. Use this for a headless server that you do not open in a browser.
+
+The pairing link only fills in the form. It does not connect by itself. Check the details, then tap **Save & Connect**.
+
+<Callout title="Keep the QR code private" type="warn">
+The QR code and the pairing link contain the access token of your server. Show them only to your own devices.
+</Callout>
+
+<Callout title="Limits">
+The iOS app does not support SSH remotes. Add each machine by its Web Access URL. The server must use an access token: the app cannot connect to a server that runs with `--no-token`. The app needs iOS 26 or later.
+</Callout>
+
+## Build from source
+
+You need [Go](https://go.dev/dl/) (the version in `go.mod`, currently 1.27.3) and [Bun](https://bun.sh). Jean runs on [MyGo](https://mygo.run), which is pure Go. You do not need cgo, a C compiler, or system development packages to build it.
+
+```bash
+git clone https://github.com/coollabsio/jean.git
+cd jean
+bun install
+bun run mygo:build
+```
+
+The packages are in `build/<os>-<arch>/`. For more details, see [CONTRIBUTING.md](https://github.com/coollabsio/jean/blob/main/CONTRIBUTING.md).
 
 ## Next reads
 
@@ -65,3 +138,4 @@ Every Jean instance can expose Web Access (desktop Preferences or the `jean-serv
 - [Start your first session](/getting-started/start-your-first-session)
 - [Backends, models, and MCP](/core-concepts/backends-models-and-mcp)
 - [Web access and headless](/manage/web-access-and-headless)
+- [Troubleshooting](/manage/troubleshooting)

@@ -20,10 +20,12 @@
     "workflows/github-linear-and-reviews",
     "---Manage Jean---",
     "manage/preferences-and-customization",
+    "manage/custom-themes",
     "manage/magic-prompts",
     "manage/opinionated-plugins",
     "manage/web-access-and-headless",
     "manage/archive-recovery-and-updates",
-    "manage/reset-settings"
+    "manage/reset-settings",
+    "manage/troubleshooting"
   ]
 }

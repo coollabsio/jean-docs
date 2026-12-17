@@ -6,7 +6,7 @@ icon: Bot
 
 Jean is a desktop AI workspace for people who already live in git repositories, terminals, editors, and pull requests.
 
-It gives Claude CLI, Codex CLI, OpenCode, Cursor Agent, PI, Command Code, Grok, and Kimi Code a shared home around your actual project structure instead of forcing everything through a browser tab or a single long-running chat.
+It gives Claude, Codex, Cursor, OpenCode, PI, Command Code, Grok, Kimi Code, and beta backends such as Antigravity CLI and Muse a shared home around your actual project structure instead of forcing everything through a browser tab or a single long-running chat.
 
 ## A few screens
 
@@ -90,7 +90,18 @@ At a high level, Jean lets you:
 - run several chat sessions inside the same worktree
 - switch between AI backends, models, providers, and prompts
 - inspect diffs, terminals, files, PR state, and session status from one place
-- start work from GitHub issues, pull requests, security alerts, advisories, branches, and Linear issues
+- start work from GitHub issues, pull requests, security alerts, advisories, branches, Linear issues, and Sentry issues
+
+## More features
+
+Jean also includes:
+- **Mr. Robot** (beta) - polls open GitHub issues, creates one worktree per issue, drafts a plan, and can execute approved plans
+- **Integrations** - Linear, Sentry, and CodeRabbit
+- **Opinionated plugins** - one-click install of RTK and Caveman to cut token usage (see [Opinionated plugins](/manage/opinionated-plugins))
+- **Multiple servers** - the desktop app shows local and remote Jean servers in one sidebar
+- **iOS app** (TestFlight beta) - see [Installation](/getting-started/installation#ios-app)
+- **Built-in browser** in the desktop app
+- **File browser** with preview and editing (`Cmd/Ctrl+Shift+B`)
 
 ## What Jean is
 
@@ -120,7 +131,7 @@ People usually reach for Jean when they want:
 - cleaner task isolation than one giant chat per repository
 - a faster way to move between projects, issues, PRs, and sessions
 - local control over files, credentials, and context
-- one workflow that works across Claude CLI, Codex CLI, OpenCode, Cursor Agent, PI, Command Code, Grok, and Kimi Code
+- one workflow that works across all supported backends (see [Backends, models, and MCP](/core-concepts/backends-models-and-mcp))
 - less friction between thinking, editing, running, and reviewing
 
 ## Where Jean fits best
